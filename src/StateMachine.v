@@ -1,26 +1,21 @@
-// StateMachine.v
-// 7-state FSM for Smart Elevator Controller
-// Two-always-block pattern: sequential state register + combinational next-state/output
-
 module StateMachine (
     input  wire       clk,
     input  wire       rst,
     input  wire       emergency,
-    input  wire       req_pending,      // From RequestManager
-    input  wire       req_at_current,   // From RequestManager
-    input  wire       floor_reached,    // From MotorController
-    input  wire       door_seq_done,    // From DoorController
-    input  wire [2:0] current_floor,    // From MotorController
-    input  wire [2:0] next_floor,       // From RequestManager
-    output reg        move_up,          // To MotorController
-    output reg        move_dn,          // To MotorController
-    output reg        motor_inhibit,    // To MotorController (safety interlock)
-    output reg        door_cmd_open,    // To DoorController
-    output reg        dir_up,           // To RequestManager (current direction)
-    output reg        emergency_led     // To TopModule
+    input  wire       req_pending,
+    input  wire       req_at_current,
+    input  wire       floor_reached,
+    input  wire       door_seq_done,
+    input  wire [2:0] current_floor,
+    input  wire [2:0] next_floor,
+    output reg        move_up,
+    output reg        move_dn,
+    output reg        motor_inhibit,
+    output reg        door_cmd_open,
+    output reg        dir_up,
+    output reg        emergency_led
 );
 
-    // FSM state encoding
     localparam S_IDLE         = 3'd0;
     localparam S_MOVING_UP    = 3'd1;
     localparam S_MOVING_DN    = 3'd2;
@@ -31,7 +26,6 @@ module StateMachine (
 
     reg [2:0] state, next_state;
 
-    // --- Always Block 1: State Register (Sequential) ---
     always @(posedge clk or posedge rst) begin
         if (rst)
             state <= S_IDLE;
@@ -39,11 +33,9 @@ module StateMachine (
             state <= next_state;
     end
 
-    // --- Always Block 2: Next-State Logic (Combinational) ---
     always @(*) begin
-        next_state = state; // Default: hold state
+        next_state = state;
 
-        // Emergency overrides everything except reset
         if (emergency && state != S_EMERGENCY)
             next_state = S_EMERGENCY;
         else begin
@@ -93,12 +85,10 @@ module StateMachine (
         end
     end
 
-    // --- Always Block 3: Output Logic (Combinational, Moore machine) ---
     always @(*) begin
-        // Safe defaults
         move_up       = 1'b0;
         move_dn       = 1'b0;
-        motor_inhibit = 1'b1; // Motor off by default (safe)
+        motor_inhibit = 1'b1;
         door_cmd_open = 1'b0;
         emergency_led = 1'b0;
 
@@ -109,7 +99,7 @@ module StateMachine (
 
             S_MOVING_UP: begin
                 move_up       = 1'b1;
-                motor_inhibit = 1'b0; // Release interlock
+                motor_inhibit = 1'b0;
             end
 
             S_MOVING_DN: begin
@@ -137,16 +127,13 @@ module StateMachine (
         endcase
     end
 
-    // --- Direction register: latches last movement direction ---
-    // Used by RequestManager for SCAN scheduling
     always @(posedge clk or posedge rst) begin
         if (rst)
-            dir_up <= 1'b1; // Default direction: up
+            dir_up <= 1'b1;
         else if (state == S_MOVING_UP)
             dir_up <= 1'b1;
         else if (state == S_MOVING_DN)
             dir_up <= 1'b0;
-        // Hold last direction otherwise (SCAN continues in same direction)
     end
 
 endmodule

@@ -1,7 +1,3 @@
-// ElevatorController.v
-// Integration module: instantiates and interconnects all submodules
-// No logic here — only structural connections
-
 module ElevatorController #(
     parameter DOOR_OPEN_CYCLES = 8,
     parameter FLOORS_PER_CYCLE = 1,
@@ -11,9 +7,9 @@ module ElevatorController #(
     input  wire       rst,
     input  wire       emergency,
     input  wire       door_obstruct,
-    input  wire [4:0] floor_req,      // Inside cabin buttons: floors 0-4
-    input  wire [3:0] call_up,        // Hall up buttons: floors 0-3
-    input  wire [3:0] call_dn,        // Hall down buttons: floors 1-4
+    input  wire [4:0] floor_req,
+    input  wire [3:0] call_up,
+    input  wire [3:0] call_dn,
     output wire       motor_up,
     output wire       motor_dn,
     output wire       door_open,
@@ -23,34 +19,16 @@ module ElevatorController #(
     output wire [2:0] current_floor
 );
 
-    // --- Internal interconnect wires ---
-
-    // StateMachine → MotorController
     wire sm_move_up;
     wire sm_move_dn;
     wire sm_motor_inhibit;
-
-    // StateMachine → DoorController
     wire sm_door_cmd_open;
-
-    // StateMachine → RequestManager
     wire sm_dir_up;
-
-    // MotorController → StateMachine & RequestManager
     wire mc_floor_reached;
-
-    // RequestManager → StateMachine
     wire rm_req_pending;
     wire rm_req_at_current;
     wire [2:0] rm_next_floor;
-
-    // DoorController → StateMachine
     wire dc_door_seq_done;
-
-    // MotorController → RequestManager (shared current_floor)
-    // current_floor is already a top-level output, reused internally
-
-    // --- Submodule Instantiations ---
 
     RequestManager u_req_mgr (
         .clk            (clk),
